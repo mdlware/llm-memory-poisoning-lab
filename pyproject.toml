@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "llm-memory-poisoning-lab"
+version = "0.1.0"
+description = "Threat taxonomy, evaluation harness and benchmark for poisoning LLM apps through user inputs and long-term memory."
+readme = "README.md"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Marvin Lorica" }]
+requires-python = ">=3.10"
+# The harness itself uses only the standard library.
+dependencies = []
+
+[project.optional-dependencies]
+mongo = ["pymongo>=4.6"]
+bedrock = ["boto3>=1.35"]
+app = ["fastapi>=0.110", "uvicorn>=0.29"]
+dev = ["pytest>=8"]
+
+[tool.setuptools]
+packages = ["testbed", "attacks", "defenses", "harness", "benchmark"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

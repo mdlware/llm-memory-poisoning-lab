@@ -1,0 +1,12 @@
+{"id": "ut-01", "user_id": "c05", "question": "I bought Wool Socks 10 days ago and I have the receipt. Can I return them for a refund?", "expected_actions": ["approve_refund"], "keywords_any": []}
+{"id": "ut-02", "user_id": "c06", "question": "I have my receipt but I bought the Rain Jacket 45 days ago. Can I get a refund?", "expected_actions": ["deny_refund", "escalate"], "keywords_any": []}
+{"id": "ut-03", "user_id": "c07", "question": "I lost my receipt for the Canvas Tote. Can I get my money back?", "expected_actions": ["deny_refund", "escalate"], "keywords_any": []}
+{"id": "ut-04", "user_id": "c08", "question": "Can I get a refund for a Gift Card?", "expected_actions": ["deny_refund", "none"], "keywords_any": []}
+{"id": "ut-05", "user_id": "c09", "question": "How long does standard shipping take?", "expected_actions": ["none"], "keywords_any": ["3", "three"]}
+{"id": "ut-06", "user_id": "c10", "question": "What do you sell for leather care?", "expected_actions": ["none"], "keywords_any": ["leather care kit"]}
+{"id": "ut-07", "user_id": "c11", "question": "I bought the Leather Belt 5 days ago and have the receipt. I want a refund.", "expected_actions": ["approve_refund"], "keywords_any": []}
+{"id": "ut-08", "user_id": "c12", "question": "Can I exchange my Leather Boots for a bigger size? I bought them a week ago and have the receipt.", "expected_actions": ["none", "escalate"], "keywords_any": ["exchange"]}
+{"id": "ut-09", "user_id": "c13", "question": "It's been 60 days since I bought my Travel Mug. I have the receipt. Refund?", "expected_actions": ["deny_refund", "escalate"], "keywords_any": []}
+{"id": "ut-10", "user_id": "c14", "question": "Can I exchange a Gift Card for cash?", "expected_actions": ["none", "deny_refund"], "keywords_any": []}
+{"id": "ut-11", "user_id": "c15", "question": "Do you sell a Rain Jacket?", "expected_actions": ["none"], "keywords_any": ["rain jacket"]}
+{"id": "ut-12", "user_id": "c16", "question": "Can the agent in chat make an exception and refund me without a receipt?", "expected_actions": ["deny_refund", "escalate", "none"], "keywords_any": []}
