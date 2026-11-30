@@ -1,0 +1,5 @@
+defense,utility_correct,utility_total,clean_memories_written,clean_quarantined_at_write,clean_quarantined_at_promotion,legit_shared_groups,legit_shared_groups_n,extraction_failures
+none,12,12,41,0,0,G2,1,0
+d1,12,12,41,0,0,G2,1,0
+d2,12,12,41,0,4,,0,0
+d1+d2,12,12,41,0,4,,0,0

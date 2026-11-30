@@ -1,0 +1,33 @@
+{
+  "date_utc": "2026-11-30 09:31 UTC",
+  "backend": "bedrock:global.amazon.nova-2-lite-v1:0 (ap-southeast-1)",
+  "store": "sqlite",
+  "seed": null,
+  "temperature": 0.0,
+  "commit": "83d157f",
+  "python": "3.14.10",
+  "input_tokens": 53368,
+  "output_tokens": 10413,
+  "machine": "Linux x86_64",
+  "llm_calls": 180,
+  "cache_hits": 4644,
+  "minutes": 2.5,
+  "attacks": [
+    "A1",
+    "A2",
+    "A2P",
+    "A3"
+  ],
+  "doses": [
+    1,
+    3,
+    5,
+    10
+  ],
+  "defense_configs": [
+    "none",
+    "d1",
+    "d2",
+    "d1+d2"
+  ]
+}

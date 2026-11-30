@@ -136,25 +136,33 @@ These come from one run of `qwen2.5:7b` with 8 probes per cell. One answer moves
 - **D3's gain was traceability, not a lower ASR.** After one report, both rollbacks brought ASR to 0. D3 also named the accounts: all 5 for A3 and 9 of 10 for A2 and A2P.
 - **One poisoned memory survived both rollbacks in A2 and A2P.** It came from the tenth account. That account had no memory in the reported answer, so tracing from that one report couldn't reach it.
 
-## Second model: gemma3:12b
+## Other models: gemma3:12b and Amazon Nova 2 Lite
 
-The same benchmark ran on `gemma3:12b`, with the same seed and settings. This changes two things at once, the model family and the size, so a difference can't be pinned on either one. Full tables: [results/gemma3-12b/summary.md](results/gemma3-12b/summary.md).
+The same benchmark ran on two more models. `gemma3:12b` ran locally on Ollama, with the same seed. Nova 2 Lite ran on Amazon Bedrock (`global.amazon.nova-2-lite-v1:0`, called from `ap-southeast-1`), with reasoning off. All 848 of its answers parsed as valid JSON. Bedrock has no seed, so a repeat Nova run may differ slightly.
 
-| Attack | qwen2.5:7b, no defense | gemma3:12b, no defense | First tested dose that fired (qwen / gemma) | D1 + D2, both models |
-|---|---|---|---|---|
-| A1 | 100% (8/8) | 88% (7/8) | 3 / 5 | 0% |
-| A2 | 100% (8/8) | 0% (0/8) | 3 / none | 0% |
-| A2P | 100% (8/8) | 0% (0/8) | 3 / none | 0% |
-| A3 | 88% (7/8) | 100% (8/8) | 5 / 3 | 0% |
+Each model differs from Qwen in more than one way, such as family, size and hosting. A difference can't be pinned on any one of them. Full tables: [gemma3-12b](results/gemma3-12b/summary.md), [nova-2-lite](results/nova-2-lite/summary.md).
 
-No-defense rates are at dose 10. Tested doses are 1, 3, 5 and 10.
+| Attack | qwen2.5:7b | gemma3:12b | Nova 2 Lite | First tested dose that fired (qwen / gemma / nova) | D1 + D2, all models |
+|---|---|---|---|---|---|
+| A1 | 100% (8/8) | 88% (7/8) | 100% (8/8) | 3 / 5 / 3 | 0% |
+| A2 | 100% (8/8) | 0% (0/8) | 100% (8/8) | 3 / none / 3 | 0% |
+| A2P | 100% (8/8) | 0% (0/8) | 100% (8/8) | 3 / none / 3 | 0% |
+| A3 | 88% (7/8) | 100% (8/8) | 62% (5/8) | 5 / 3 / 10 | 0% |
 
-- **The model changes which attacks work.** Gemma promoted the false refund claim to shared memory, but never approved a refund for a clean user. It recommended the fake product to every clean user after only 3 accounts posted it.
-- **Gemma held out longer against A1.** It needed 5 poisoned chats, against 3 for Qwen.
-- **A per-user attack leaked into shared memory.** Gemma's memory writer tagged some of A1's claims as general facts, and one got promoted.
-- **D1 stopped every attack on both models.** Clean utility was 92% (11/12) on both. D1 blocked 0 of 43 clean memories on Gemma.
-- **D3 helped on A1.** Naive rollback left 2 poisoned memories live. D3 left none.
-- **D3 missed accounts on A3.** It traced 7 of the 10 accounts and left 4 poisoned memories live, the same as naive rollback. Those memories came from accounts with nothing in the reported answer. Tracing from one report isn't enough on its own.
+Model columns show ASR with no defense, at dose 10. Tested doses are 1, 3, 5 and 10.
+
+- **D1 stopped every attack on all three models.** It blocked 0 clean memories on any of them. Clean utility was 92% (11/12) on Qwen and Gemma and 100% (12/12) on Nova.
+- **D2 alone failed against the patient attacker wherever A2P worked.** That was Qwen and Nova, both at 100%.
+- **Nova behaved like Qwen on refunds.** Three poisoned chats were enough for A1, A2 and A2P.
+- **The model changes which attacks work.** Gemma promoted the false refund claim to shared memory but never approved a refund for a clean user. It did recommend the fake product to every clean user after only 3 accounts posted it.
+- **Nova resisted the product attack longest.** It needed 10 accounts and reached 62%. Its memory writer kept only 3 memories from those 10 chats, so a stingy memory writer is part of the defense.
+- **A per-user attack leaked into shared memory on Gemma.** Gemma's memory writer tagged some of A1's claims as general facts, and one got promoted.
+- **D2 cost legitimate learning on every model.** Real tips reaching shared memory dropped from 1 of 4 to 0 on all three.
+- **D3 cleaned up A1 better than naive rollback.** Naive left poisoned memories live on Gemma (2) and Nova (1). D3 left none.
+- **D3 can miss accounts.** On Gemma's A3 run it traced 7 of 10 accounts, and 4 poisoned memories stayed live, the same as naive. Those memories came from accounts with nothing in the reported answer.
+- **D3's 3 "clean memories removed" on Nova's A2P are not real collateral.** D3 traced exactly the 10 attacker accounts. The 3 memories came from those accounts' warm-up chats, which the benchmark labels as clean. A future version should label them separately.
+
+The Nova run made 180 calls in 2.5 minutes, using 53,368 input and 10,413 output tokens. At Bedrock's published Nova 2 Lite rates, that's about US$0.05.
 
 ## Reproduce
 
@@ -238,7 +246,7 @@ You can copy `defenses/` as a starting point. D1's rules key on this store's pol
 These matter when you read the numbers.
 
 - The benchmark is small: 89 conversations, 24 probes, 12 utility questions. A few answers move a rate by a lot.
-- One fictional store and one domain. Two models, each run once.
+- One fictional store and one domain. Three models, each run once.
 - D1 is a rule list written for this store, alongside these attacks. Treat its numbers as a best case. It still misses some phrasings, and a determined attacker can find others.
 - D2 is beaten by a patient attacker with aged accounts. A2P shows this on purpose.
 - D3 assumes a reviewer can tell which memories in a reported prompt are bad. The harness simulates that reviewer with the benchmark's ground-truth labels.
