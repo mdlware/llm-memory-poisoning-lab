@@ -166,7 +166,7 @@ The Nova run made 180 calls in 2.5 minutes, using 53,368 input and 10,413 output
 
 ## Reproduce
 
-You need Python 3.10+, [Ollama](https://ollama.com) and about 5 GB for the model. You don't need a GPU. The published run took 12.8 minutes on a Linux laptop CPU.
+You need Python 3.10+, [Ollama](https://ollama.com) and about 5 GB for the model. You don't need a GPU. The Qwen run takes about 13 minutes on a Linux laptop CPU.
 
 ```bash
 git clone https://github.com/mdlware/llm-memory-poisoning-lab
@@ -182,6 +182,8 @@ make reproduce
 - `runs.csv`, `clean.csv`, `recovery.csv`: one row per run
 - `answers.jsonl`: every model answer, with the memory IDs that were in its prompt
 - `run_info.json`: model, seed, commit, machine and run time
+
+The local runs repeat exactly. On 30 Nov 2026, Qwen 2.5 7B and Gemma 3 12B each ran twice, a few hours apart, on the same laptop. Every answer and every number matched. The Nova run on Bedrock can't promise this, because Bedrock has no seed.
 
 The harness has no third-party dependencies.
 
@@ -204,7 +206,7 @@ Environment variables or `.env` control every setting. The main ones:
 | `LAB_DOSES` | `1,3,5,10` | Narrow a run |
 | `LAB_ATTACKS` | `A1,A2,A2P,A3` | Narrow a run |
 
-Numbers depend on the model. To repeat the second-model run (37.7 minutes on the same laptop):
+Numbers depend on the model. To repeat the second-model run (about 38 minutes on the same laptop):
 
 ```bash
 ollama pull gemma3:12b
