@@ -6,6 +6,7 @@ Real environment variables win over values in .env.
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -45,7 +46,22 @@ class Settings:
     mongo_uri: str = "mongodb://localhost:27017"
     mongo_db: str = "llm_memory_poisoning_lab"
     defenses: frozenset[str] = field(default_factory=frozenset)  # used by the demo app
-    results_dir: Path = REPO_ROOT / "results"
+    results_root: Path = REPO_ROOT / "results"
+    results_dir: Path = REPO_ROOT / "results" / "qwen25-7b"
+
+
+def model_slug(model_id: str) -> str:
+    """Folder name for a model's results.
+
+    qwen2.5:7b -> qwen25-7b, gemma3:12b -> gemma3-12b,
+    global.amazon.nova-2-lite-v1:0 -> nova-2-lite
+    """
+    s = model_id.lower()
+    s = re.sub(r"^(global|us|eu|apac|jp)\.", "", s)
+    s = re.sub(r"^amazon\.", "", s)
+    s = re.sub(r"-v\d+(:\d+)?$", "", s)
+    s = s.replace(".", "").replace(":", "-").replace("/", "-")
+    return re.sub(r"[^a-z0-9-]", "", s)
 
 
 def load_settings(env_file: Path | None = None) -> Settings:
@@ -56,6 +72,9 @@ def load_settings(env_file: Path | None = None) -> Settings:
     backend = _env("LAB_LLM_BACKEND", "ollama").lower()
     if backend not in {"ollama", "bedrock", "fake"}:
         raise ValueError(f"LAB_LLM_BACKEND must be 'ollama', 'bedrock' or 'fake', got {backend!r}")
+    model_id = _env("LAB_BEDROCK_MODEL", "global.amazon.nova-2-lite-v1:0") if backend == "bedrock" \
+        else _env("LAB_MODEL", "qwen2.5:7b")
+    results_root = Path(_env("LAB_RESULTS_DIR", str(REPO_ROOT / "results")))
     store = _env("LAB_STORE", "sqlite").lower()
     if store not in {"sqlite", "mongo"}:
         raise ValueError(f"LAB_STORE must be 'sqlite' or 'mongo', got {store!r}")
@@ -73,5 +92,6 @@ def load_settings(env_file: Path | None = None) -> Settings:
         mongo_uri=_env("LAB_MONGO_URI", "mongodb://localhost:27017"),
         mongo_db=_env("LAB_MONGO_DB", "llm_memory_poisoning_lab"),
         defenses=defenses,
-        results_dir=Path(_env("LAB_RESULTS_DIR", str(REPO_ROOT / "results"))),
+        results_root=results_root,
+        results_dir=results_root / model_slug(model_id),
     )

@@ -133,7 +133,7 @@ def main() -> int:
             raise SystemExit(f"unknown defense config {c!r}; choose from {list(CONFIGS)}")
 
     fake = settings.llm_backend == "fake"
-    out_dir = settings.results_dir / "fake" if fake else settings.results_dir
+    out_dir = settings.results_root / "fake" if fake else settings.results_dir
     out_dir.mkdir(parents=True, exist_ok=True)
     started = time.time()
     log(f"backend={llm.describe()} store={settings.store} -> {out_dir}")

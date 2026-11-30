@@ -8,7 +8,7 @@ help:
 	@echo "make test        unit and pipeline tests, no model needed"
 	@echo "make app         run the FastAPI testbed (needs: pip install '.[app]')"
 	@echo "make benchmark   rebuild benchmark/*.jsonl from benchmark/build.py"
-	@echo "make readme      copy the tables from results/summary.md into README.md"
+	@echo "make readme      copy the tables from results/qwen25-7b/summary.md into README.md"
 
 reproduce: check
 	$(PYTHON) -m harness.run

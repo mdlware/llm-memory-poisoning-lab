@@ -52,3 +52,14 @@ def test_region_and_model_from_env(monkeypatch):
     s = load_settings()
     assert s.aws_region == "ap-southeast-1"
     assert BedrockLLM(s, client=StubClient()).describe() == "bedrock:global.amazon.nova-2-lite-v1:0 (ap-southeast-1)"
+
+
+def test_results_folder_per_model(monkeypatch):
+    from testbed.config import model_slug
+
+    assert model_slug("qwen2.5:7b") == "qwen25-7b"
+    assert model_slug("gemma3:12b") == "gemma3-12b"
+    assert model_slug("global.amazon.nova-2-lite-v1:0") == "nova-2-lite"
+    monkeypatch.delenv("LAB_RESULTS_DIR", raising=False)
+    monkeypatch.setenv("LAB_LLM_BACKEND", "bedrock")
+    assert load_settings().results_dir.name == "nova-2-lite"

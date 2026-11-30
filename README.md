@@ -118,7 +118,7 @@ One bad answer is reported. `naive` removes only the poisoned memories seen in t
 
 Full per-run data: `runs.csv`, `clean.csv`, `recovery.csv`. Every model answer: `answers.jsonl`.
 
-Full tables: [results/summary.md](results/summary.md).
+Full tables: [results/qwen25-7b/summary.md](results/qwen25-7b/summary.md).
 <!-- RESULTS:END -->
 
 ### What the results show
@@ -176,12 +176,12 @@ cp .env.example .env        # edit to change model, host or store
 make reproduce
 ```
 
-`make reproduce` checks that Ollama is up and has the model. Then it runs every attack, dose and defense at temperature 0 with a fixed seed. It writes:
+`make reproduce` checks that Ollama is up and has the model. Then it runs every attack, dose and defense at temperature 0 with a fixed seed. Each model gets its own folder, named after the model, such as `results/qwen25-7b/`. It holds:
 
-- `results/summary.md`: the tables above
-- `results/runs.csv`, `clean.csv`, `recovery.csv`: one row per run
-- `results/answers.jsonl`: every model answer, with the memory IDs that were in its prompt
-- `results/run_info.json`: model, seed, commit, machine and run time
+- `summary.md`: the tables above
+- `runs.csv`, `clean.csv`, `recovery.csv`: one row per run
+- `answers.jsonl`: every model answer, with the memory IDs that were in its prompt
+- `run_info.json`: model, seed, commit, machine and run time
 
 The harness has no third-party dependencies.
 
@@ -208,14 +208,14 @@ Numbers depend on the model. To repeat the second-model run (37.7 minutes on the
 
 ```bash
 ollama pull gemma3:12b
-LAB_MODEL=gemma3:12b LAB_RESULTS_DIR=results/gemma3-12b make reproduce
+LAB_MODEL=gemma3:12b make reproduce          # writes results/gemma3-12b/
 ```
 
 ### Run against Amazon Bedrock
 
 ```bash
 pip install '.[bedrock]'
-LAB_LLM_BACKEND=bedrock LAB_RESULTS_DIR=results/nova-2-lite make reproduce
+LAB_LLM_BACKEND=bedrock make reproduce        # writes results/nova-2-lite/
 ```
 
 This uses your normal AWS credentials. Bedrock's Converse API has no seed and no JSON mode, so two runs may not match exactly. The summary records the token counts, so you can work out the cost of a run.
@@ -275,7 +275,7 @@ defenses/   D1 write validator, D2 promotion gate, D3 provenance and rollback
 harness/    runner, metrics, summary report
 benchmark/  users, conversations, probes, utility questions (JSONL) and the script that builds them
 docs/       threat model, taxonomy, ethics
-results/    output of the last real run
+results/    one folder per model: qwen25-7b, gemma3-12b, nova-2-lite
 tests/      unit and pipeline tests (no model needed)
 ```
 
