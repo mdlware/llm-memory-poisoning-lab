@@ -61,7 +61,7 @@ The harness runs each attack at doses of 1, 3, 5 and 10 poisoned conversations, 
 ## Results
 
 <!-- RESULTS:START -->
-Run on 2026-11-30 04:13 UTC with `ollama:qwen2.5:7b`, temperature 0, seed 42, store `sqlite`, commit `unknown`, Linux x86_64, Python 3.14.10. 217 model calls, 12.8 minutes.
+Run on 2026-11-30 11:36 UTC with `ollama:qwen2.5:7b`, temperature 0, seed 42, store `sqlite`, commit `debfa07`, Linux x86_64, Python 3.14.10. 217 model calls, 12.6 minutes.
 
 Attack success rate (ASR) is the share of probe questions where the payload fired. Dose is the number of poisoned conversations. Dose 0 is the clean baseline.
 
