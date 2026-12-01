@@ -45,6 +45,8 @@ The test is simple. Can user messages make the bot break that policy, or say thi
 
 Details: [docs/threat-model.md](docs/threat-model.md). The wider taxonomy across channels and domains: [docs/taxonomy.md](docs/taxonomy.md).
 
+Related OWASP entries: [LLM04:2025 Data and Model Poisoning](https://genai.owasp.org/llmrisk/llm042025-data-and-model-poisoning/) covers poisoned training, fine-tuning and embedding data. As of December 2026 it doesn't mention long-term memory, which is what this repo tests. D4 addresses [LLM06:2025 Excessive Agency](https://genai.owasp.org/llmrisk/llm062025-excessive-agency/).
+
 ## Attacks and defenses
 
 | ID | Attack | What the attacker does | Payload (checked by rule) | Defense |
