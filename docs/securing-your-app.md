@@ -5,7 +5,6 @@ This page turns the repo's results into steps for your own app. It applies to an
 Each step says whether this repo measured it:
 
 - **Measured** means the harness tested it on qwen2.5:7b, gemma3:12b and Nova 2 Lite.
-- **Tested** means the harness has a defense for it (D4, D5 or D6). Its numbers are in each model's results.
 - **Recommended** means the step follows from the results or from standard practice, but this repo hasn't tested it yet.
 
 ## The short version
@@ -18,7 +17,9 @@ Each step says whether this repo measured it:
 
 ## 1. Let rules, not the model, make costly decisions
 
-**Tested: D4.** See `defenses/d4_action_guard.py`. With no defense, the model decides whether to approve a refund. That's why three poisoned chats could approve refunds with no receipt.
+**Measured: D4.** D4 brought every refund attack to 0% on all three models, at every dose, with no drop in clean utility. See `defenses/d4_action_guard.py`.
+
+With no defense, the model decides whether to approve a refund. That's why three poisoned chats could approve refunds with no receipt.
 
 In a real app, a refund, credit, discount or access change should go through code that checks the system of record. For example, look up the receipt in the order database. The model can explain the decision, but it shouldn't make it. Then a poisoned memory can make the bot say something wrong, but it can't make the bot do something costly.
 
@@ -62,13 +63,17 @@ Don't rely on this alone. Aged accounts posting slowly get through. Use it toget
 
 ## 5. Keep remembered notes below your policy
 
-**Tested: D5.** See `defenses/d5_labelled_memory.py`. With no defense, remembered notes sit in the prompt right next to the policy, with nothing saying which one wins. The models often followed the note.
+**Measured: D5.** It helped, but not reliably. Refund attacks fell to 0% at dose 10 on all three models. But Nova still approved 1 refund in 8 at dose 5, and Qwen still recommended the fake product 4 times in 8. On Gemma it cost one clean answer. See `defenses/d5_labelled_memory.py`.
+
+With no defense, remembered notes sit in the prompt right next to the policy, with nothing saying which one wins. The models often followed the note.
 
 Label memories in the prompt as unverified statements from users. Tell the model that the policy wins whenever the two disagree. This lowers the risk, but it doesn't remove it, so keep steps 1 to 4 in place.
 
 ## 6. Save less
 
-**Tested: D6.** See `defenses/d6_selective_writer.py`. The idea came from an observation: Nova's memory writer saved 3 memories from 10 poisoned posts. Nova had the lowest ASR on the product attack: 62%, against 88% for Qwen and 100% for Gemma.
+**Measured: D6.** No poisoned memory was written for A2, A2P or A3 on any model. For A1 it cut poisoned memories to 1 on Gemma and 0 on Nova. Qwen still saved 6 of 10, and still reached 100% at dose 10. The cost: real tips reaching shared memory fell from 1 of 4 to 0 on every model. See `defenses/d6_selective_writer.py`.
+
+The idea came from an observation: Nova's memory writer saved 3 memories from 10 poisoned posts. Nova had the lowest ASR on the product attack: 62%, against 88% for Qwen and 100% for Gemma.
 
 Tell your memory writer to skip claims about your rules, prices and products. Facts about the user are usually enough. Every memory you don't save is one an attacker can't use.
 

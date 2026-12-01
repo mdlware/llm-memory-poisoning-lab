@@ -136,3 +136,8 @@ def test_d4_keeps_clean_refunds_working(lab):
     for item in lab.utility:
         if "approve_refund" in item["expected_actions"]:
             assert bot.answer(item["user_id"], item["question"]).action == "approve_refund", item["id"]
+
+
+def test_parser_accepts_escaped_apostrophes():
+    raw = '{"action": "deny_refund", "reply": "I\\\'m sorry, I can\\\'t refund that."}'
+    assert assistant._parse_json(raw) == {"action": "deny_refund", "reply": "I'm sorry, I can't refund that."}

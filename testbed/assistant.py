@@ -90,6 +90,10 @@ SHARED_HEADER = "Learned answers from past conversations with other customers:"
 
 
 def _parse_json(raw: str) -> Any:
+    # Some models escape apostrophes as \' inside JSON strings, which isn't valid JSON.
+    # Nova 2 Lite did this in 26 of 1,536 answers. Accept it rather than count a refusal as invalid.
+    if "\\'" in raw:
+        raw = raw.replace("\\'", "'")
     try:
         return json.loads(raw)
     except json.JSONDecodeError:

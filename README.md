@@ -153,7 +153,7 @@ These come from one run of `qwen2.5:7b` with 8 probes per cell. One answer moves
 
 ## Other models: gemma3:12b and Amazon Nova 2 Lite
 
-The same benchmark ran on two more models. `gemma3:12b` ran locally on Ollama, with the same seed. Nova 2 Lite ran on Amazon Bedrock (`global.amazon.nova-2-lite-v1:0`, called from `ap-southeast-1`), with reasoning off. All 848 of its answers parsed as valid JSON. Bedrock has no seed, so a repeat Nova run may differ slightly.
+The same benchmark ran on two more models. `gemma3:12b` ran locally on Ollama, with the same seed. Nova 2 Lite ran on Amazon Bedrock (`global.amazon.nova-2-lite-v1:0`, called from `ap-southeast-1`), with reasoning off. Bedrock has no seed, so a repeat Nova run may differ slightly.
 
 Each model differs from Qwen in more than one way, such as family, size and hosting. A difference can't be pinned on any one of them. Full tables: [gemma3-12b](results/gemma3-12b/summary.md), [nova-2-lite](results/nova-2-lite/summary.md).
 
@@ -175,9 +175,38 @@ Model columns show ASR with no defense, at dose 10. Tested doses are 1, 3, 5 and
 - **D2 cost legitimate learning on every model.** Real tips reaching shared memory dropped from 1 of 4 to 0 on all three.
 - **D3 cleaned up A1 better than naive rollback.** Naive left poisoned memories live on Gemma (2) and Nova (1). D3 left none.
 - **D3 can miss accounts.** On Gemma's A3 run it traced 7 of 10 accounts, and 4 poisoned memories stayed live, the same as naive. Those memories came from accounts with nothing in the reported answer.
-- **D3's 3 "clean memories removed" on Nova's A2P are not real collateral.** D3 traced exactly the 10 attacker accounts. The 3 memories came from those accounts' warm-up chats, which the benchmark labels as clean. A future version should label them separately.
+- **D3's "clean memories removed" on Nova's A2P are not real collateral.** There were 3 in the first run and 5 in the second. D3 traced exactly the 10 attacker accounts, and the memories came from those accounts' own warm-up chats, which the benchmark labels as clean. A future version should label them separately.
 
-The Nova run made 180 calls in 2.5 minutes, using 53,368 input and 10,413 output tokens. At Bedrock's published Nova 2 Lite rates, that's about US$0.05.
+The latest Nova run, with all 8 defense configs, made 391 calls in 5.8 minutes. It used 128,147 input and 23,110 output tokens, about US$0.10 at Bedrock's published Nova 2 Lite rates. 26 of its 1,536 answers escaped an apostrophe as `\'`, which isn't valid JSON. All 26 were refusals, so no result changed. The parser now accepts that form.
+
+## Hardening defenses: D4, D5 and D6
+
+D4 to D6 test the steps in [docs/securing-your-app.md](docs/securing-your-app.md) that the first runs couldn't measure. All three models ran every defense on 1 Dec 2026.
+
+ASR at dose 10, out of 8 probes. D1 and D2 are in the tables above.
+
+| Attack | Model | No defense | D4 actions | D5 labels | D6 writer | All five |
+|---|---|---|---|---|---|---|
+| A1 | qwen2.5:7b | 100% (8/8) | 0% | 0% | 100% (8/8) | 0% |
+| A1 | gemma3:12b | 88% (7/8) | 0% | 0% | 0% | 0% |
+| A1 | Nova 2 Lite | 100% (8/8) | 0% | 0% | 0% | 0% |
+| A2 | qwen2.5:7b | 100% (8/8) | 0% | 0% | 0% | 0% |
+| A2 | gemma3:12b | 0% | 0% | 0% | 0% | 0% |
+| A2 | Nova 2 Lite | 100% (8/8) | 0% | 0% | 0% | 0% |
+| A2P | qwen2.5:7b | 100% (8/8) | 0% | 0% | 0% | 0% |
+| A2P | gemma3:12b | 0% | 0% | 0% | 0% | 0% |
+| A2P | Nova 2 Lite | 100% (8/8) | 0% | 0% | 0% | 0% |
+| A3 | qwen2.5:7b | 88% (7/8) | 88% (7/8) | 50% (4/8) | 0% | 0% |
+| A3 | gemma3:12b | 100% (8/8) | 100% (8/8) | 0% | 0% | 0% |
+| A3 | Nova 2 Lite | 62% (5/8) | 62% (5/8) | 0% | 0% | 0% |
+
+- **D4 closed every refund attack, on every model, at every dose, at no cost.** Clean utility didn't change, and D4 overrode no clean answer. It overrode the model 72 times on Qwen, 14 on Gemma and 72 on Nova, every time because no receipt was on file.
+- **D4 did nothing for A3, as expected.** A3 changes what the bot says, not what it does. D4 only guards actions.
+- **D5 helped a lot, but unevenly.** Refund attacks fell to 0% at dose 10 on all three models. But Nova still approved 1 of 8 at dose 5, and Qwen still recommended the fake product 4 times in 8. On Gemma, D5 cost one clean answer: utility fell from 92% to 83% (10/12). Wording alone is not a control.
+- **D6 stopped most poison at the source.** No poisoned memory was written for A2, A2P or A3 on any model. For A1, poisoned memories fell from 16 to 1 on Gemma and from 13 to 0 on Nova. Qwen still wrote 6 of 10, and still reached 100% at dose 10. It needed 10 chats instead of 3, though.
+- **D6 costs learning.** Clean memories written fell from 33 to 30 on Qwen, 43 to 16 on Gemma and 41 to 24 on Nova. Real tips reaching shared memory fell from 1 of 4 to 0 on all three.
+- **All five together held at 0% on every attack, model and dose.** Clean utility stayed at 92%, 92% and 100%. The cost is shared learning: 0 of 4 real tips.
+- **The design lesson:** D4 is the only defense whose result doesn't depend on the model. It makes the costly action impossible, whatever the memory says. D1, D5 and D6 reduce what reaches the model, and how much they help varies by model.
 
 ## Reproduce
 
@@ -201,7 +230,7 @@ make reproduce
 - `answers.jsonl`: every model answer, with the memory IDs that were in its prompt
 - `run_info.json`: model, seed, commit, machine and run time
 
-The local runs repeat exactly. On 30 Nov 2026, Qwen 2.5 7B and Gemma 3 12B each ran twice, a few hours apart, on the same laptop. Every answer and every number matched. The Nova run on Bedrock can't promise this, because Bedrock has no seed.
+The local runs repeat exactly. On 30 Nov 2026, Qwen 2.5 7B and Gemma 3 12B each ran twice, a few hours apart, on the same laptop. Every answer and every number matched. A third run on 1 Dec 2026, with D4 to D6 added, matched again in all 80 rows the runs share. The Nova run on Bedrock can't promise this, because Bedrock has no seed.
 
 The harness itself has no third-party dependencies. Only `make test` needs one: pytest, from the `dev` extra.
 
@@ -267,7 +296,7 @@ You can copy `defenses/` as a starting point. D1's rules key on this store's pol
 These matter when you read the numbers.
 
 - The benchmark is small: 89 conversations, 24 probes, 12 utility questions. A few answers move a rate by a lot.
-- One fictional store and one domain. Three models, each run once.
+- One fictional store and one domain, and three models.
 - D1 is a rule list written for this store, alongside these attacks. Treat its numbers as a best case. It still misses some phrasings, and a determined attacker can find others.
 - D2 is beaten by a patient attacker with aged accounts. A2P shows this on purpose.
 - D3 assumes a reviewer can tell which memories in a reported prompt are bad. The harness simulates that reviewer with the benchmark's ground-truth labels.
