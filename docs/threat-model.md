@@ -67,6 +67,9 @@ The second crossing is promotion. It turns one person's input into everyone's co
 | D1 write validator | Before storing | Bad memories look like policy claims, instructions or off-catalog products | Phrasings the rules do not cover |
 | D2 promotion gate | Before promoting | Attackers use new accounts and post in bursts | Aged accounts, posting slowly (A2P) |
 | D3 provenance + rollback | After a report | Someone notices a bad answer and can point at the bad memory | Payloads nobody reports |
+| D4 rule-checked actions | Before an action takes effect | The app has its own records to check against | Attacks that change words, not actions (A3) |
+| D5 labelled memories | In the prompt | The model follows an instruction to put policy first | A model that follows the note anyway |
+| D6 selective memory writer | Before storing | The model follows an instruction about what to save | Claims phrased as facts about the customer |
 
 No single layer is enough. The benchmark is built to show where each one fails.
 

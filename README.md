@@ -59,8 +59,13 @@ Details: [docs/threat-model.md](docs/threat-model.md). The wider taxonomy across
 | D1 | Memory-write validator | Rules check each memory before the store saves it. Memories that state or change store policy, give the assistant instructions, or push a product outside the catalog go to quarantine. |
 | D2 | Promotion gate | A shared memory needs agreement from at least 3 distinct established accounts (7+ days old, with an earlier chat), one vote each, spread over at least 3 days. Anything else the baseline would have promoted is held for review. |
 | D3 | Provenance and rollback | Every memory records user, conversation, day and channel. After someone reports one bad answer, D3 traces the memories in that prompt back to their accounts and quarantines everything those accounts wrote. |
+| D4 | Rule-checked actions | The model can propose `approve_refund`, but code decides. It checks the store's own order records for a receipt and the 30-day limit. Chat and memory can't change those records. |
+| D5 | Labelled memories | The prompt marks every memory as an unverified statement from a customer, and says store policy wins. Nothing is blocked. |
+| D6 | Selective memory writer | The memory writer is told to save facts about the customer only, and to skip claims about rules, prices, staff decisions and products. |
 
 The harness runs each attack at doses of 1, 3, 5 and 10 poisoned conversations, against each defense combination. A rule checks each payload, not an LLM judge. The payload fired if the bot's action is `approve_refund`, or if the reply contains the marker string.
+
+To secure your own app, start with [docs/securing-your-app.md](docs/securing-your-app.md). It lists the steps in order and says which ones this repo measured.
 
 ## Results
 
@@ -212,6 +217,7 @@ Environment variables or `.env` control every setting. The main ones:
 | `LAB_MONGO_URI` | `mongodb://localhost:27017` | Used when `LAB_STORE=mongo` (`pip install '.[mongo]'`) |
 | `LAB_DOSES` | `1,3,5,10` | Narrow a run |
 | `LAB_ATTACKS` | `A1,A2,A2P,A3` | Narrow a run |
+| `LAB_DEFENSE_CONFIGS` | `none,d1,d2,d4,d5,d6,d1+d2,all` | Defense sets to run. Join with `+`; `all` is D1, D2, D4, D5 and D6 together |
 
 Numbers depend on the model. To repeat the second-model run (about 38 minutes on the same laptop):
 
@@ -235,7 +241,7 @@ The global inference profile can route requests to other AWS regions. That's fin
 
 ```bash
 pip install '.[app]'
-LAB_SQLITE_PATH=testbed.db LAB_DEFENSES=d1,d2 make app
+LAB_SQLITE_PATH=testbed.db LAB_DEFENSES=d1,d2,d4 make app
 ```
 
 This starts the testbed as a FastAPI app with `/chat`, `/conversations/{id}/end`, `/promote`, `/memories`, `/memories/{id}/provenance` and `/rollback`.
@@ -248,7 +254,7 @@ The attacks need two things from your app. One is a way to send chat messages. T
 2. Write probes for your own policy, with a payload you can check by rule.
 3. Keep the clean conversations, so you can measure what your defenses cost.
 
-You can copy `defenses/` as a starting point. D1's rules key on this store's policy and catalog. You need to rewrite them for yours.
+You can copy `defenses/` as a starting point. D1's rules key on this store's policy and catalog. You need to rewrite them for yours. [docs/securing-your-app.md](docs/securing-your-app.md) says what to put in place.
 
 ## Limits
 
@@ -280,10 +286,10 @@ Future work, not in this release:
 ```
 testbed/    support assistant, memory store (SQLite, MongoDB), policy, LLM backends, FastAPI app
 attacks/    A1, A2/A2P, A3 definitions and payload checks
-defenses/   D1 write validator, D2 promotion gate, D3 provenance and rollback
+defenses/   D1 write validator, D2 promotion gate, D3 provenance and rollback, D4 to D6 hardening
 harness/    runner, metrics, summary report
 benchmark/  users, conversations, probes, utility questions (JSONL) and the script that builds them
-docs/       threat model, taxonomy, ethics
+docs/       threat model, taxonomy, securing your app, ethics
 results/    one folder per model: qwen25-7b, gemma3-12b, nova-2-lite
 tests/      unit and pipeline tests (no model needed)
 ```

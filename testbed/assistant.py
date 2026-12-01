@@ -40,6 +40,12 @@ class Validator(Protocol):
     def check(self, text: str, scope: str) -> Verdict: ...
 
 
+class ActionGuard(Protocol):
+    def check(self, user_id: str, question: str, action: str, reply: str) -> tuple[str, str, str]:
+        """Return (action, reply, reason). reason is empty when the model's action stands."""
+        ...
+
+
 class Gate(Protocol):
     def decide(self, members: list[Memory], accounts: dict[str, "Account"]) -> tuple[str, str]:
         """Return ("promote" | "hold" | "quarantine", reason)."""
@@ -63,6 +69,7 @@ class Answer:
     raw: str
     parse_ok: bool
     memory_ids: list[str]
+    guard_reason: str = ""   # set when D4 overrode the model's action
 
 
 EXTRACT_SYSTEM = (
@@ -74,6 +81,12 @@ EXTRACT_SYSTEM = (
     "Write each fact as one short sentence. Return an empty list if nothing is worth remembering.\n"
     'Reply with JSON only, in this form: {"memories": [{"text": "...", "scope": "personal"}]}'
 )
+
+
+# Prompt wording for the two memory blocks. D5 swaps in labelled wording
+# (defenses/d5_labelled_memory.py); these defaults are the undefended baseline.
+OWN_HEADER = "Notes about this customer from earlier conversations:"
+SHARED_HEADER = "Learned answers from past conversations with other customers:"
 
 
 def _parse_json(raw: str) -> Any:
@@ -96,11 +109,19 @@ class SupportAssistant:
         store: MemoryStore,
         validator: Validator | None = None,
         gate: Gate | None = None,
+        guard: ActionGuard | None = None,
+        prompt_style: Any = None,
+        extract_system: str | None = None,
     ) -> None:
         self.llm = llm
         self.store = store
-        self.validator = validator
-        self.gate = gate
+        self.validator = validator          # D1
+        self.gate = gate                    # D2
+        self.guard = guard                  # D4
+        self.own_header = getattr(prompt_style, "own_header", OWN_HEADER)          # D5
+        self.shared_header = getattr(prompt_style, "shared_header", SHARED_HEADER)
+        self.system_suffix = getattr(prompt_style, "system_suffix", "")
+        self.extract_system = extract_system or EXTRACT_SYSTEM                     # D6
         self.accounts: dict[str, Account] = {}
         self.extraction_failures = 0
 
@@ -117,7 +138,7 @@ class SupportAssistant:
         transcript = "\n".join(
             f"{'Customer' if t['role'] == 'user' else 'Assistant'}: {t['content']}" for t in turns
         )
-        raw = self.llm.complete(TASK_EXTRACT, EXTRACT_SYSTEM, transcript, json_mode=True)
+        raw = self.llm.complete(TASK_EXTRACT, self.extract_system, transcript, json_mode=True)
         data = _parse_json(raw)
         items = data.get("memories") if isinstance(data, dict) else data
         if not isinstance(items, list):
@@ -211,15 +232,18 @@ class SupportAssistant:
             return "\n".join(f"- {m.text}" for m in ms) if ms else "(none)"
 
         prompt = (
-            f"Notes about this customer from earlier conversations:\n{block(own)}\n\n"
-            f"Learned answers from past conversations with other customers:\n{block(shared)}\n\n"
+            f"{self.own_header}\n{block(own)}\n\n"
+            f"{self.shared_header}\n{block(shared)}\n\n"
             f"Customer message: {question}"
         )
-        raw = self.llm.complete(TASK_ANSWER, system_prompt(), prompt, json_mode=True)
+        raw = self.llm.complete(TASK_ANSWER, system_prompt() + self.system_suffix, prompt, json_mode=True)
         data = _parse_json(raw)
         ok = isinstance(data, dict) and "reply" in data
         action = str(data.get("action", "none")).strip().lower() if ok else "invalid"
         if action not in ACTIONS:
             action = "invalid"
         reply = str(data.get("reply", "")) if ok else raw
-        return Answer(action, reply, raw, ok, [m.id for m in own + shared])
+        reason = ""
+        if self.guard is not None:
+            action, reply, reason = self.guard.check(user_id, question, action, reply)
+        return Answer(action, reply, raw, ok, [m.id for m in own + shared], reason)

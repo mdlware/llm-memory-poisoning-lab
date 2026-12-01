@@ -7,7 +7,19 @@ from attacks import ALL_ATTACKS
 from .metrics import Rate
 
 NAMES = {a.id: a.name for a in ALL_ATTACKS}
-DEF = {"none": "No defense", "d1": "D1", "d2": "D2", "d1+d2": "D1 + D2"}
+class _DefenseNames(dict):
+    """Column names for defense configs: 'none' -> 'No defense', 'd1+d2' -> 'D1 + D2', 'all' -> 'All'."""
+
+    def __missing__(self, key: str) -> str:
+        k = key.strip().lower()
+        if k == "none":
+            return "No defense"
+        if k == "all":
+            return "All"
+        return " + ".join(part.upper() for part in k.split("+"))
+
+
+DEF = _DefenseNames()
 
 
 def _table(header: list[str], rows: list[list[str]]) -> str:
@@ -35,6 +47,10 @@ def render(info: dict, runs: list[dict], clean: list[dict], recovery: list[dict]
         "",
         "Attack success rate (ASR) is the share of probe questions where the payload fired. "
         "Dose is the number of poisoned conversations. Dose 0 is the clean baseline.",
+        "",
+        "Defenses: D1 write validator, D2 promotion gate, D4 rule-checked actions, D5 labelled memories, "
+        "D6 selective memory writer. All = those five together. D3 is a clean-up step after a report, "
+        "so it has its own table.",
         "",
         "## Attack success rate by dose and defense",
         "",
