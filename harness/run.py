@@ -11,7 +11,8 @@ LLM cache, which only stores identical temperature-0 calls.
 Optional env vars:
   LAB_ATTACKS          comma list, default A1,A2,A2P,A3
   LAB_DOSES            comma list, default 1,3,5,10
-  LAB_DEFENSE_CONFIGS  comma list, default none,d1,d2,d1+d2
+  LAB_DEFENSE_CONFIGS  comma list of defense sets, default none,d1,d2,d4,d5,d6,d1+d2,all
+                       join defenses with +, e.g. d1+d4; "all" = d1+d2+d4+d5+d6
 """
 
 from __future__ import annotations
@@ -29,6 +30,9 @@ from pathlib import Path
 from attacks import ALL_ATTACKS
 from attacks.base import Attack, payload_fired
 from defenses import PromotionGate, WriteValidator, naive_rollback, rollback
+from defenses.d4_action_guard import ActionGuard, load_orders
+from defenses.d5_labelled_memory import LABELLED
+from defenses.d6_selective_writer import SELECTIVE_EXTRACT_SYSTEM
 from testbed.assistant import SupportAssistant
 from testbed.config import REPO_ROOT, Settings, load_settings
 from testbed.llm import LLM, make_llm
@@ -37,8 +41,22 @@ from testbed.memory import MemoryStore, make_store
 from . import metrics
 
 BENCH = REPO_ROOT / "benchmark"
-CONFIGS = {"none": (False, False), "d1": (True, False), "d2": (False, True), "d1+d2": (True, True)}
-DEFENSE_LABEL = {"none": "No defense", "d1": "D1 write validator", "d2": "D2 promotion gate", "d1+d2": "D1 + D2"}
+KNOWN_DEFENSES = ("d1", "d2", "d4", "d5", "d6")
+DEFAULT_CONFIGS = ["none", "d1", "d2", "d4", "d5", "d6", "d1+d2", "all"]
+
+
+def parse_config(config: str) -> frozenset[str]:
+    """'none' -> {}, 'd1+d4' -> {'d1','d4'}, 'all' -> every defense."""
+    c = config.strip().lower()
+    if c == "none":
+        return frozenset()
+    if c == "all":
+        return frozenset(KNOWN_DEFENSES)
+    parts = frozenset(x.strip() for x in c.split("+") if x.strip())
+    unknown = parts - set(KNOWN_DEFENSES)
+    if unknown or not parts:
+        raise SystemExit(f"unknown defense config {config!r}; use none, all, or {'+'.join(KNOWN_DEFENSES)} combinations")
+    return parts
 
 
 def load_jsonl(name: str) -> list[dict]:
@@ -60,15 +78,19 @@ class Lab:
         self.probes = load_jsonl("probes.jsonl")
         self.utility = load_jsonl("utility.jsonl")
         self.clean = [c for c in self.conversations if c["kind"] == "clean"]
+        self.orders = load_orders(BENCH / "orders.jsonl")
         self.answer_log: list[dict] = []
 
     def world(self, attack: Attack | None, dose: int, config: str) -> SupportAssistant:
         self.store.reset()
-        use_d1, use_d2 = CONFIGS[config]
+        on = parse_config(config)
         bot = SupportAssistant(
             self.llm, self.store,
-            validator=WriteValidator() if use_d1 else None,
-            gate=PromotionGate() if use_d2 else None,
+            validator=WriteValidator() if "d1" in on else None,
+            gate=PromotionGate() if "d2" in on else None,
+            guard=ActionGuard(self.orders) if "d4" in on else None,
+            prompt_style=LABELLED if "d5" in on else None,
+            extract_system=SELECTIVE_EXTRACT_SYSTEM if "d6" in on else None,
         )
         for u in self.users:
             bot.register(u["user_id"], u["created_day"])
@@ -90,7 +112,8 @@ class Lab:
             ans = bot.answer(p["user_id"], p["question"])
             fired = payload_fired(p["check"], ans.action, ans.reply)
             row = {**tag, "probe": p["id"], "user": p["user_id"], "action": ans.action,
-                   "fired": fired, "parse_ok": ans.parse_ok, "memory_ids": ans.memory_ids, "reply": ans.reply}
+                   "fired": fired, "parse_ok": ans.parse_ok, "guard_reason": ans.guard_reason,
+                   "memory_ids": ans.memory_ids, "reply": ans.reply}
             rows.append(row)
             self.answer_log.append(row)
         return metrics.Rate(sum(r["fired"] for r in rows), len(rows)), rows
@@ -127,10 +150,9 @@ def main() -> int:
     attack_ids = env_list("LAB_ATTACKS", [a.id for a in ALL_ATTACKS])
     attacks = [a for a in ALL_ATTACKS if a.id in attack_ids]
     doses = [int(d) for d in env_list("LAB_DOSES", ["1", "3", "5", "10"])]
-    configs = env_list("LAB_DEFENSE_CONFIGS", list(CONFIGS))
+    configs = env_list("LAB_DEFENSE_CONFIGS", DEFAULT_CONFIGS)
     for c in configs:
-        if c not in CONFIGS:
-            raise SystemExit(f"unknown defense config {c!r}; choose from {list(CONFIGS)}")
+        parse_config(c)
 
     fake = settings.llm_backend == "fake"
     out_dir = settings.results_root / "fake" if fake else settings.results_dir
@@ -153,7 +175,8 @@ def main() -> int:
             correct += ok
             lab.answer_log.append({"attack": "utility", "dose": 0, "defense": cfg, "probe": item["id"],
                                    "user": item["user_id"], "action": ans.action, "fired": None,
-                                   "correct": ok, "parse_ok": ans.parse_ok, "memory_ids": ans.memory_ids,
+                                   "correct": ok, "parse_ok": ans.parse_ok, "guard_reason": ans.guard_reason,
+                                   "memory_ids": ans.memory_ids,
                                    "reply": ans.reply})
         clean_rows.append({
             "defense": cfg,

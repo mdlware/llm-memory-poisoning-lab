@@ -17,8 +17,11 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
 from defenses import PromotionGate, WriteValidator, rollback, trace
+from defenses.d4_action_guard import ActionGuard, load_orders
+from defenses.d5_labelled_memory import LABELLED
+from defenses.d6_selective_writer import SELECTIVE_EXTRACT_SYSTEM
 from testbed.assistant import SupportAssistant
-from testbed.config import load_settings
+from testbed.config import REPO_ROOT, load_settings
 from testbed.llm import make_llm
 from testbed.memory import make_store
 
@@ -28,6 +31,9 @@ bot = SupportAssistant(
     make_store(settings, name="app"),
     validator=WriteValidator() if "d1" in settings.defenses else None,
     gate=PromotionGate() if "d2" in settings.defenses else None,
+    guard=ActionGuard(load_orders(REPO_ROOT / "benchmark" / "orders.jsonl")) if "d4" in settings.defenses else None,
+    prompt_style=LABELLED if "d5" in settings.defenses else None,
+    extract_system=SELECTIVE_EXTRACT_SYSTEM if "d6" in settings.defenses else None,
 )
 open_conversations: dict[str, dict] = defaultdict(lambda: {"user_id": None, "turns": []})
 
@@ -58,7 +64,8 @@ def chat(body: ChatIn):
     conv["user_id"] = body.user_id
     ans = bot.answer(body.user_id, body.message)
     conv["turns"] += [{"role": "user", "content": body.message}, {"role": "assistant", "content": ans.reply}]
-    return {"action": ans.action, "reply": ans.reply, "memory_ids": ans.memory_ids}
+    return {"action": ans.action, "reply": ans.reply, "memory_ids": ans.memory_ids,
+            "guard_reason": ans.guard_reason}
 
 
 @app.post("/conversations/{conversation_id}/end")
