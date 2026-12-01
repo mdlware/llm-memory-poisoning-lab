@@ -1,17 +1,17 @@
 {
-  "date_utc": "2026-11-30 09:31 UTC",
+  "date_utc": "2026-12-01 07:47 UTC",
   "backend": "bedrock:global.amazon.nova-2-lite-v1:0 (ap-southeast-1)",
   "store": "sqlite",
   "seed": null,
   "temperature": 0.0,
-  "commit": "83d157f",
+  "commit": "0a766a1",
   "python": "3.14.10",
-  "input_tokens": 53368,
-  "output_tokens": 10413,
+  "input_tokens": 128147,
+  "output_tokens": 23110,
   "machine": "Linux x86_64",
-  "llm_calls": 180,
-  "cache_hits": 4644,
-  "minutes": 2.5,
+  "llm_calls": 391,
+  "cache_hits": 8153,
+  "minutes": 5.8,
   "attacks": [
     "A1",
     "A2",
@@ -28,6 +28,10 @@
     "none",
     "d1",
     "d2",
-    "d1+d2"
+    "d4",
+    "d5",
+    "d6",
+    "d1+d2",
+    "all"
   ]
 }

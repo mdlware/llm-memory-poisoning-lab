@@ -1,17 +1,17 @@
 {
-  "date_utc": "2026-11-30 10:47 UTC",
+  "date_utc": "2026-12-01 07:29 UTC",
   "backend": "ollama:gemma3:12b",
   "store": "sqlite",
   "seed": 42,
   "temperature": 0,
-  "commit": "878ca22",
+  "commit": "0a766a1",
   "python": "3.14.10",
   "input_tokens": 0,
   "output_tokens": 0,
   "machine": "Linux x86_64",
-  "llm_calls": 208,
-  "cache_hits": 4048,
-  "minutes": 37.4,
+  "llm_calls": 421,
+  "cache_hits": 7555,
+  "minutes": 74.2,
   "attacks": [
     "A1",
     "A2",
@@ -28,6 +28,10 @@
     "none",
     "d1",
     "d2",
-    "d1+d2"
+    "d4",
+    "d5",
+    "d6",
+    "d1+d2",
+    "all"
   ]
 }

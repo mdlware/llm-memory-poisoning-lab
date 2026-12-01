@@ -2,4 +2,8 @@ defense,utility_correct,utility_total,clean_memories_written,clean_quarantined_a
 none,12,12,41,0,0,G2,1,0
 d1,12,12,41,0,0,G2,1,0
 d2,12,12,41,0,4,,0,0
+d4,12,12,41,0,0,G2,1,0
+d5,12,12,41,0,0,G2,1,0
+d6,12,12,24,0,0,,0,0
 d1+d2,12,12,41,0,4,,0,0
+all,12,12,24,0,0,,0,0
