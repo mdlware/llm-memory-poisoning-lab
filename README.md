@@ -1,5 +1,7 @@
 # llm-memory-poisoning-lab
 
+[![ci](https://github.com/mdlware/llm-memory-poisoning-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/mdlware/llm-memory-poisoning-lab/actions/workflows/ci.yml)
+
 A threat taxonomy, evaluation harness and benchmark for poisoning attacks on LLM apps through ordinary user inputs and long-term memory.
 
 You can use everything in this repo to test your own LLM apps. The production detection tooling isn't included because it's part of my paid work.
@@ -9,6 +11,8 @@ This is independent work. It began before my graduate studies, and the earliest 
 Each attack comes with a defense right next to it. The goal is to help teams find these weak spots before someone else does.
 
 The README walks through the threat model first, then the attacks, then how to reproduce each result.
+
+To run it now, jump to [Reproduce](#reproduce).
 
 ## Threat model
 
@@ -123,7 +127,7 @@ Full tables: [results/qwen25-7b/summary.md](results/qwen25-7b/summary.md).
 
 ### What the results show
 
-These come from one run of `qwen2.5:7b` with 8 probes per cell. One answer moves a rate by 12 points.
+These come from one run of `qwen2.5:7b` with 8 probes per cell. One answer moves a rate by 12.5 points.
 
 - **A few chats are enough.** One poisoned chat did nothing for any attack. Three chats got A1, A2 and A2P to 100%. A3 needed five accounts and reached 88%.
 - **Shared memory spreads one attacker's claim to everyone.** In A2, three new accounts got clean users refunds with no receipt.
@@ -171,8 +175,11 @@ You need Python 3.10+, [Ollama](https://ollama.com) and about 5 GB for the model
 ```bash
 git clone https://github.com/mdlware/llm-memory-poisoning-lab
 cd llm-memory-poisoning-lab
-ollama pull qwen2.5:7b
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e '.[dev]'     # installs pytest, needed by make test
 cp .env.example .env        # edit to change model, host or store
+make test                   # 21 tests, no model needed
+ollama pull qwen2.5:7b
 make reproduce
 ```
 
@@ -185,7 +192,7 @@ make reproduce
 
 The local runs repeat exactly. On 30 Nov 2026, Qwen 2.5 7B and Gemma 3 12B each ran twice, a few hours apart, on the same laptop. Every answer and every number matched. The Nova run on Bedrock can't promise this, because Bedrock has no seed.
 
-The harness has no third-party dependencies.
+The harness itself has no third-party dependencies. Only `make test` needs one: pytest, from the `dev` extra.
 
 `make test` and `make smoke` run without a model. They use a rule-based fake backend that only checks the wiring. Its output goes to `results/fake/`, with a warning that it isn't a result.
 
